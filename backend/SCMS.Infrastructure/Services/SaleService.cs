@@ -517,6 +517,7 @@ public class SaleService : ISaleService
         {
             var sale = await _dbContext.Sales
                 .Include(s => s.SaleItems)
+                .Include(s => s.Payments)
                 .FirstOrDefaultAsync(s => s.SaleId == id, cancellationToken);
 
             if (sale is null)
@@ -580,6 +581,11 @@ public class SaleService : ISaleService
 
             if (sale.DiscountAmount < 0 || sale.DiscountAmount > sale.Subtotal || sale.TotalAmount < 0)
                 throw new InvalidOperationException("Invalid discount calculation");
+
+            // Validate persisted payments before completing the sale.
+            var totalPaid = sale.Payments.Sum(p => p.Amount);
+            if (!sale.Payments.Any() || totalPaid < sale.TotalAmount)
+                throw new InvalidOperationException("Cannot complete sale: insufficient payment recorded.");
 
             sale.SaleStatus = SaleStatus.Completed;
             sale.CompletedAt = DateTime.UtcNow;
