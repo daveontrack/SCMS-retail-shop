@@ -397,8 +397,7 @@ namespace SCMS.Infrastructure.Migrations
                     b.Property<string>("Unit")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)")
-                        .HasDefaultValue("piece");
+                        .HasColumnType("varchar(20)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
@@ -419,8 +418,6 @@ namespace SCMS.Infrastructure.Migrations
                             t.HasCheckConstraint("CK_Products_ReorderLevel_NonNegative", "\"reorder_level\" >= 0");
 
                             t.HasCheckConstraint("CK_Products_SellingPrice_NonNegative", "\"selling_price\" >= 0");
-
-                            t.HasCheckConstraint("CK_Products_Unit_NonEmpty", "\"unit\" <> ''");
                         });
                 });
 
@@ -698,7 +695,7 @@ namespace SCMS.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("CK_Sales_DiscountAmount_NonNegative", "\"discount_amount\" >= 0");
 
-                            t.HasCheckConstraint("CK_Sales_SaleStatus", "\"sale_status\" IN ('Draft','Completed','Cancelled','PartiallyReceived')");
+                            t.HasCheckConstraint("CK_Sales_SaleStatus", "\"sale_status\" IN ('Draft','Completed','Cancelled')");
 
                             t.HasCheckConstraint("CK_Sales_Subtotal_NonNegative", "\"subtotal\" >= 0");
 

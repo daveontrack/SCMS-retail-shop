@@ -281,6 +281,12 @@ app.MapControllers();
 
 if (args.Contains("--bootstrap-admin"))
 {
+    if (!app.Environment.IsDevelopment())
+    {
+        Console.WriteLine("Administrator bootstrap is only allowed in the Development environment.");
+        return;
+    }
+
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<ScmsDbContext>();
     var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
@@ -297,6 +303,10 @@ if (args.Contains("--bootstrap-admin"))
         throw new InvalidOperationException("SCMS_BOOTSTRAP_USERNAME is required.");
     if (string.IsNullOrWhiteSpace(password))
         throw new InvalidOperationException("SCMS_BOOTSTRAP_PASSWORD is required.");
+    if (password.Length < 8)
+        throw new InvalidOperationException("SCMS_BOOTSTRAP_PASSWORD must be at least 8 characters.");
+    if (password.Equals(username, StringComparison.Ordinal))
+        throw new InvalidOperationException("SCMS_BOOTSTRAP_PASSWORD must not equal the username.");
 
     var existingUser = await db.Users.FirstOrDefaultAsync(u => u.Username == username);
     if (existingUser is not null)
@@ -331,6 +341,12 @@ if (args.Contains("--bootstrap-admin"))
 
 if (args.Contains("--seed"))
 {
+    if (!app.Environment.IsDevelopment())
+    {
+        Console.WriteLine("Database seeding is only allowed in the Development environment.");
+        return;
+    }
+
     await DevelopmentDataSeeder.SeedAsync(app.Services);
     Console.WriteLine("Sample data seeding finished.");
     return;

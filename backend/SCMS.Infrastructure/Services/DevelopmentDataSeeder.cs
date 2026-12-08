@@ -88,7 +88,11 @@ public static class DevelopmentDataSeeder
         }
         await db.SaveChangesAsync(ct);
 
-        var password = Environment.GetEnvironmentVariable("SCMS_SEED_PASSWORD") ?? "DevPass123!";
+        var password = Environment.GetEnvironmentVariable("SCMS_SEED_PASSWORD");
+        if (string.IsNullOrWhiteSpace(password))
+            throw new InvalidOperationException("SCMS_SEED_PASSWORD is required for development seeding.");
+        if (password.Length < 8)
+            throw new InvalidOperationException("SCMS_SEED_PASSWORD must be at least 8 characters.");
 
         var roleMap = await db.Roles.ToDictionaryAsync(r => r.RoleName, r => r.RoleId, ct);
 
