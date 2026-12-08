@@ -315,14 +315,13 @@ public static class DevelopmentDataSeeder
                 new CreateSaleItemRequest { ProductId = mouse.ProductId, Quantity = 2, UnitPrice = mouse.SellingPrice }
             }
         }, ct);
-        await saleSvc.CompleteSaleAsync(sale1.SaleId, ct);
-        var completedSale1 = await saleSvc.GetByIdAsync(sale1.SaleId, ct);
         await saleSvc.RecordPaymentAsync(sale1.SaleId, new CreatePaymentRequest
         {
             PaymentMethod = "Cash",
-            Amount = completedSale1!.TotalAmount == 0 ? 1 : completedSale1.TotalAmount,
+            Amount = mouse.SellingPrice * 2,
             RecordedBy = Guid.Empty
         }, ct);
+        await saleSvc.CompleteSaleAsync(sale1.SaleId, ct);
 
         // Sale 2 (laptop)
         var sale2 = await saleSvc.CreateAsync(new CreateSaleRequest
@@ -332,14 +331,13 @@ public static class DevelopmentDataSeeder
                 new CreateSaleItemRequest { ProductId = laptop.ProductId, Quantity = 1, UnitPrice = laptop.SellingPrice }
             }
         }, ct);
-        await saleSvc.CompleteSaleAsync(sale2.SaleId, ct);
-        var completedSale2 = await saleSvc.GetByIdAsync(sale2.SaleId, ct);
         await saleSvc.RecordPaymentAsync(sale2.SaleId, new CreatePaymentRequest
         {
             PaymentMethod = "Bank Transfer",
-            Amount = completedSale2!.TotalAmount == 0 ? 1 : completedSale2.TotalAmount,
+            Amount = laptop.SellingPrice,
             RecordedBy = Guid.Empty
         }, ct);
+        await saleSvc.CompleteSaleAsync(sale2.SaleId, ct);
     }
 
     private static async Task EnsureInventoryAdjustmentAsync(InventoryService svc, List<Product> products, CancellationToken ct)

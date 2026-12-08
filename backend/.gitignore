@@ -1,0 +1,43 @@
+# .NET build artifacts
+**/bin/
+**/obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Node / frontend build artifacts
+node_modules/
+dist/
+build/
+.cache/
+.vite/
+*.tsbuildinfo
+*-debug.log*
+logs/
+*.log
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Test results
+test-results/
+playwright-report/
+playwright/.cache/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Platform-managed state
+/.plugins/
+/.opencode-skills/
+/.figma/design-context/
+/.claude-replay.*
+/.tmp-*
+
+# Local dev secrets
+**/appsettings.Development.json

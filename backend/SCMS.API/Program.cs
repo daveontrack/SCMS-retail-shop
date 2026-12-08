@@ -11,7 +11,107 @@ using SCMS.Infrastructure.Security;
 using SCMS.Core.Entities;
 using SCMS.Infrastructure.Services;
 
+// --------------------------------------------------
+// Load local .env file (if present) so DB connection string and JWT
+// settings can be configured without editing appsettings files.
+// --------------------------------------------------
+
+static Dictionary<string, string?> LoadEnvFile()
+{
+    var result = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+
+    var candidates = new[]
+    {
+        ".env",
+        Path.Combine("SCMS.API", ".env"),
+        Path.Combine("..", "SCMS.API", ".env"),
+        Path.Combine(AppContext.BaseDirectory, ".env"),
+    };
+
+    string? path = null;
+    foreach (var candidate in candidates)
+    {
+        if (File.Exists(candidate))
+        {
+            path = candidate;
+            break;
+        }
+    }
+
+    if (path is null)
+        return result;
+
+    foreach (var rawLine in File.ReadAllLines(path))
+    {
+        var line = rawLine.Trim();
+        if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#"))
+            continue;
+
+        var separatorIndex = line.IndexOf('=');
+        if (separatorIndex < 0)
+            continue;
+
+        var key = line.Substring(0, separatorIndex).Trim();
+        var value = line.Substring(separatorIndex + 1).Trim();
+
+        if (value.Length >= 2 &&
+            ((value.StartsWith("\"") && value.EndsWith("\"")) ||
+             (value.StartsWith("'") && value.EndsWith("'"))))
+        {
+            value = value.Substring(1, value.Length - 2);
+        }
+
+        result[key] = value;
+    }
+
+    return result;
+}
+
+var envValues = LoadEnvFile();
+
+var configOverrides = new Dictionary<string, string?>();
+
+if (envValues.TryGetValue("SUPABASE_CONNECTION_STRING", out var connectionStringFromEnv) &&
+    !string.IsNullOrWhiteSpace(connectionStringFromEnv))
+{
+    configOverrides["ConnectionStrings:DefaultConnection"] = connectionStringFromEnv;
+}
+
+if (envValues.TryGetValue("JWT__Key", out var jwtKey) && !string.IsNullOrWhiteSpace(jwtKey))
+{
+    configOverrides["Jwt:SecretKey"] = jwtKey;
+}
+
+if (envValues.TryGetValue("JWT__Issuer", out var jwtIssuerEnv) && !string.IsNullOrWhiteSpace(jwtIssuerEnv))
+{
+    configOverrides["Jwt:Issuer"] = jwtIssuerEnv;
+}
+
+if (envValues.TryGetValue("JWT__Audience", out var jwtAudienceEnv) && !string.IsNullOrWhiteSpace(jwtAudienceEnv))
+{
+    configOverrides["Jwt:Audience"] = jwtAudienceEnv;
+}
+
+if (envValues.TryGetValue("JWT__ExpiryMinutes", out var jwtExpiry) && !string.IsNullOrWhiteSpace(jwtExpiry))
+{
+    configOverrides["Jwt:ExpirationMinutes"] = jwtExpiry;
+}
+
+// Generic fallback: KEY__Section__Property becomes Section:Property.
+foreach (var pair in envValues)
+{
+    if (pair.Key is "SUPABASE_CONNECTION_STRING" or "JWT__Key" or "JWT__Issuer" or "JWT__Audience" or "JWT__ExpiryMinutes")
+        continue;
+
+    if (pair.Key.Contains("__"))
+    {
+        configOverrides[pair.Key.Replace("__", ":")] = pair.Value;
+    }
+}
+
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Configuration.AddInMemoryCollection(configOverrides);
 
 // --------------------------------------------------
 // CORS
